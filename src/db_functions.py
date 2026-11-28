@@ -1,37 +1,29 @@
-
-def insert_sql(conn,sql,values_list):
-    # Executes SQL for inserts - Doesn't return anything
-
-    with conn.connect() as connection:
-        connection.execute(sql,values_list)
-        connection.commit()
-        connection.close()
+"""Small helpers around a SQLAlchemy engine. Each call runs in its own transaction."""
+from sqlalchemy import text
 
 
-def exec_sql(conn,sql):
-    # Executes SQL for Updates, inserts and deletes - Doesn't return anything
+def _statement(sql):
+    """Accept either a SQLAlchemy statement or a raw SQL string."""
 
-    with conn.connect() as connection:
-        connection.execute(sql)
-        connection.commit()
-        connection.close()
+    return text(sql) if isinstance(sql, str) else sql
 
-def select_sql(conn, sql):
-    # Executes SQL for Selects - Returns a "value"
 
-    with conn.connect() as connection:
-        result = connection.execute(sql).fetchall()
-    return result
+def insert_sql(engine, sql, values_list):
+    """Execute an insert with a list of value dicts and commit."""
 
-def exec_proc(conn,proc,values):
-    # Executes SQL Stored Procedures - Doesn't return anything
+    with engine.begin() as connection:  # commits on success, rolls back on error
+        connection.execute(_statement(sql), values_list)
 
-    connection = conn.raw_connection()
 
-    try:
-        cursor = connection.cursor()
-        cursor.callproc(proc, values)
-        cursor.close()
-        connection.commit()
-    finally:
-        connection.close()
+def exec_sql(engine, sql):
+    """Execute an update/insert/delete statement and commit. Returns nothing."""
+
+    with engine.begin() as connection:
+        connection.execute(_statement(sql))
+
+
+def select_sql(engine, sql):
+    """Execute a select and return all rows."""
+
+    with engine.connect() as connection:
+        return connection.execute(_statement(sql)).fetchall()

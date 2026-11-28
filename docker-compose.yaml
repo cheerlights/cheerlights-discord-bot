@@ -1,10 +1,11 @@
-version: "3.8"
 services:
 
   cheerlights_discordbot:
     build: .
+    image: 10.0.0.225:3006/cheerlights/cheerlights-discord-bot:latest
     container_name: cheerlights_discordbot
     volumes:
-      - /PATH/TO/cheerlights-discord-bot/data/config.json:/app/config.json
-      - /PATH/TO/cheerlights-discord-bot/data/block_list.json:/app/block_list.json
+      - ./data/config.json:/app/config.json
+      - ./data/block_list.json:/app/block_list.json
+      - ./state:/app/state
     restart: unless-stopped

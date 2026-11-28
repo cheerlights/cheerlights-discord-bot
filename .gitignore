@@ -1,0 +1,18 @@
+# Live secrets and runtime data: never commit
+data/config.json
+data/block_list.json
+.env
+state/
+log/
+
+# Claude Code files live in their own (non-mirrored) docs repo, not in this one
+CLAUDE.md
+docs/
+.claude/
+
+# Old versions and backups kept only on the dev machine
+archive/
+
+# Python
+__pycache__/
+*.pyc

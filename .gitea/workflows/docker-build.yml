@@ -1,0 +1,19 @@
+# Build the bot image on every push to main and push it to the Gitea container registry
+# (package cheerlights/cheerlights-discord-bot, amd64 + arm64).
+# Same shared workflow as the other repos (ci-commons/workflows); the org's REGISTRY_TOKEN secret is needed.
+name: Docker Build
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  call-docker-build:
+    uses: ci-commons/workflows/.gitea/workflows/docker-build.yml@v1
+    with:
+      org_name: CheerLights
+      repo_name: cheerlights-discord-bot
+    secrets:
+      gitea_token: ${{ secrets.REGISTRY_TOKEN }}

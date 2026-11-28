@@ -1,42 +1,46 @@
-import psycopg2 # Postgresql
-import pymssql # SQL Server
-import pymysql # MySQL
-import sqlite3 # SQlite
-from sqlite3 import Error
-import sqlalchemy
-from sqlalchemy import text as sqltext
-import json
 import os
-from os import system
 
-def db_connection(): 
-    #############################
-    # import config json file For Database connection variables
+import sqlalchemy
+from sqlalchemy.engine import URL
 
-    config_file = os.path.abspath(os.path.join(os.path.dirname( __file__ ), '..', 'config.json'))
+# rdbms_type (from config.json) -> SQLAlchemy driver name.
+# SQLAlchemy imports the driver lazily, so only the one in use must be installed.
+DRIVERS = {
+    'mssql': 'mssql+pymssql',            # SQL Server
+    'mysql': 'mysql+pymysql',            # MySQL/MariaDB
+    'postgresql': 'postgresql+psycopg2', # PostgreSQL
+    'sqlite': 'sqlite',                  # SQLite
+}
 
-    with open(config_file, "r") as read_file:
-        cfg = json.load(read_file)
 
-    # define SQL connection variables
+def db_connection(cfg):
+    """Build a SQLAlchemy engine from the 'database' section of the config.
 
-    sql_host = cfg['database']['credentials']['host']
-    sql_user = cfg['database']['credentials']['username']
-    sql_password = cfg['database']['credentials']['password']
-    sql_database = cfg['database']['credentials']['db']
+    cfg: parsed config dict (see src/settings.py: load_config).
+    """
 
-    ## Create Engine Object
+    rdbms_type = cfg['database']['rdbms_type']
+    creds = cfg['database']['credentials']
 
-    if cfg['database']['rdbms_type'] == 'mssql': # SQL Server
-        db_uri = 'mssql+pymssql://{0}:{1}@{2}/{3}'.format(sql_user, sql_password, sql_host, sql_database)
+    try:
+        drivername = DRIVERS[rdbms_type]
+    except KeyError:
+        raise ValueError(
+            f"Unsupported rdbms_type '{rdbms_type}'. Use one of: {', '.join(DRIVERS)}"
+        ) from None
 
-    elif cfg['database']['rdbms_type'] == 'mysql': # MySQL/MariaDB
-        db_uri = 'mysql+pymysql://{0}:{1}@{2}/{3}'.format(sql_user, sql_password, sql_host, sql_database)
+    if rdbms_type == 'sqlite':
+        # 'db' is a file path (relative paths are resolved from the project root)
+        db_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', creds['db']))
+        db_uri = URL.create(drivername, database=db_path)
+    else:
+        # URL.create escapes special characters (@ : /) in the password
+        db_uri = URL.create(
+            drivername,
+            username=creds['username'],
+            password=creds['password'],
+            host=creds['host'],
+            database=creds['db'],
+        )
 
-    elif cfg['database']['rdbms_type'] == 'postgresql': # PostgreSQL
-        db_uri = 'postgresql+psycopg2://{0}:{1}@{2}/{3}'.format(sql_user, sql_password, sql_host, sql_database)
-
-    elif cfg['database']['rdbms_type'] =='sqlite': # SQLite    
-        db_uri = 'sqlite:///' + os.path.abspath(os.path.join(os.path.dirname( __file__ ), '..', 'cheerlights_telegram.db'))        
-    
     return sqlalchemy.create_engine(db_uri)

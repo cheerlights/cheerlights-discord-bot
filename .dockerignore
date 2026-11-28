@@ -1,0 +1,33 @@
+# The image only needs requirements.txt, src/ and cheerlights_bot.py (see the Dockerfile COPY lines).
+# Everything else is kept out of the build context, in particular secrets and runtime data.
+
+# Secrets and runtime data (config.json and block_list.json are bind-mounted at runtime, see docker-compose.yaml)
+**/config.json
+**/block_list.json
+.env
+.env.*
+data/
+state/
+log/
+
+# Git (history, ignore rules, and the Claude files that live in the separate docs repo)
+.git/
+.gitea/
+.gitignore
+CLAUDE.md
+docs/
+.claude/
+
+# Development-only files
+archive/
+tests/
+README.md
+config.example.json
+block_list.example.json
+docker-compose.yaml
+.dockerignore
+
+# Python caches
+__pycache__/
+**/__pycache__/
+*.pyc
